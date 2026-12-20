@@ -12,7 +12,7 @@ const { Context } = await import(base + 'cordis/lib/index.js');
 const { SystemPrompt, renderPrompt } = await import(base + 'dsh-system-prompt/lib/index.js');
 const { createScope } = await import(base + 'dsh-scope/lib/index.js');
 const ctx = new Context();
-new SystemPrompt(ctx, {});
+new SystemPrompt(ctx, { personaPrefix: { get: () => '' }, personaSuffix: { get: () => '' } });
 try {
   const service = ctx.reflect.get('systemPrompt');
   assert.ok(service, 'real DSH prompt service must be ready');
@@ -58,6 +58,18 @@ try {
   disposeAgain();
   assert.equal(renderPrompt(await service.assemble()), baselineText);
   await scopeOwner.dispose();
+  let raw = JSON.stringify({default:'brief', sessions:{s:'report', other:'custom-a'},custom:[{id:'custom-a',text:'短段落 {{test_value}}'}]});
+  const stop = apply({systemPrompt:service, on:()=>()=>{}}, {preferences:{get:()=>raw}});
+  const styled = async id => renderPrompt(await service.assemble({agent:{id,session:{id}}}));
+  assert.match(await styled('s'), /专业报告/);
+  assert.match(await styled('other'), /短段落 \{\{test_value\}\}/);
+  assert.match(await styled('fresh'), /简洁直接/);
+  assert.doesNotMatch(await styled('fresh'), /短段落/);
+  raw = JSON.stringify({default:'deep',sessions:{s:'chat',other:'auto'}});
+  assert.match(await styled('fresh'), /深度解析/);
+  assert.match(await styled('s'), /自然对话/);
+  assert.ok((await styled('other')).includes(CONTRACT));
+  stop();
   const fiber = ctx.plugin({ name: 'structured-output-host-check', inject: ['systemPrompt'], apply });
   while (fiber.inertia !== undefined) await fiber.inertia;
   assert.equal((await service.assemble()).sections.filter((s) => s.name === 'local:structured-output').length, 1);

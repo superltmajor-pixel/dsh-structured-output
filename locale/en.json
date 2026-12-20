@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Adaptive responses",
-    "description": "Choose natural prose or structured formats to suit the task and the user's preferences."
+    "title": "Response styles",
+    "description": "Switch between five styles in the model menu, or set a global default and create custom styles in Settings → General → Response preferences. Styles guide the model without guaranteeing a specific format."
   }
 }

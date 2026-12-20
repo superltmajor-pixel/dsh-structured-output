@@ -1,0 +1,80 @@
+{
+  "title": "DSH 结构化输出插件：外部参考样例",
+  "date": "2026-11-12",
+  "scope": "面向人的回答简洁性、清晰度与结构；不是强制 JSON 输出。按用户截图搜集原始摘录和链接，未改写用户已有系统提示词，未安装插件或运行第三方脚本。",
+  "method": "Exa Agent 两轮 best-effort discovery，随后直接读取入选网页和仓库文件核验。仅摘录相关段落，未逐行审计完整仓库。",
+  "research_run_ids": ["agent_run_ee1eca630e8144a5bf44d98e76f29027", "agent_run_c4d8649ff7f74431a7ad013ae52c0d5e"],
+  "sources": [
+    {"id":"S1","title":"Top 10 tips for Microsoft style and voice","publisher":"Microsoft","url":"https://learn.microsoft.com/en-us/style-guide/top-10-tips-style-voice","kind":"官方风格指南","date":"未注明","verification":"已直接读取"},
+    {"id":"S2","title":"Use simple words, concise sentences","publisher":"Microsoft","url":"https://learn.microsoft.com/en-us/style-guide/word-choice/use-simple-words-concise-sentences","kind":"官方风格指南","date":"未注明","verification":"已直接读取"},
+    {"id":"S3","title":"Write accessible documentation","publisher":"Google","url":"https://developers.google.com/style/accessibility","kind":"官方开发者文档规范","date":"页面最后更新2026-10-09","verification":"已直接读取"},
+    {"id":"S4","title":"Use clear language","publisher":"GOV.UK","url":"https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/","kind":"政府写作指南","date":"未注明","verification":"已直接读取"},
+    {"id":"S5","title":"Writing for understanding","publisher":"Digital.gov","url":"https://digital.gov/guides/plain-language/writing","kind":"政府写作指南","date":"正文未核实日期","verification":"已直接读取"},
+    {"id":"S6","title":"Create a clear structure for your content","publisher":"GOV.UK","url":"https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-structure/","kind":"政府写作指南","date":"未注明","verification":"已直接读取"},
+    {"id":"S7","title":"FAOSTYLE 中文写作技巧","publisher":"联合国粮农组织","url":"https://openknowledge.fao.org/server/api/core/bitstreams/457a7657-a8ae-46a8-8b19-2ed896481071/content/writing-well-zh.html","kind":"机构中文编辑规范","date":"未注明","verification":"已直接读取"},
+    {"id":"S8","title":"关于进一步规范学校新闻采编工作的通知","publisher":"郑州轻工业大学党委宣传部","url":"https://info.zzuli.edu.cn/_t961/2026/0511/c13460a352008/page.htm","kind":"机构新闻规范","date":"2026-05-11","verification":"已直接读取"},
+    {"id":"S9","title":"Humanizer-zh / SKILL.md","publisher":"op7418 / Humanizer-zh 社区项目","url":"https://github.com/op7418/Humanizer-zh/blob/main/SKILL.md","kind":"社区编辑风格技能；不是检测标准","date":"文件revision字段2026-09-23","verification":"已直接读取"},
+    {"id":"S10","title":"LLM Rubric","publisher":"Promptfoo","url":"https://www.promptfoo.dev/docs/configuration/expected-outputs/model-graded/llm-rubric/","kind":"开源评测工具文档","date":"未注明","verification":"已直接读取"},
+    {"id":"S11","title":"Deterministic metrics","publisher":"Promptfoo","url":"https://www.promptfoo.dev/docs/configuration/expected-outputs/deterministic/","kind":"开源评测工具文档","date":"未注明","verification":"已直接读取"},
+    {"id":"S12","title":"coherence.jinja2","publisher":"Microsoft / PromptFlow","url":"https://github.com/microsoft/promptflow/blob/main/examples/flows/evaluation/eval-summarization/prompts/coherence.jinja2","kind":"摘要评测原始评分提示词","date":"main动态分支，未固定提交","verification":"已直接读取"},
+    {"id":"S13","title":"consistency.jinja2","publisher":"Microsoft / PromptFlow","url":"https://github.com/microsoft/promptflow/blob/main/examples/flows/evaluation/eval-summarization/prompts/consistency.jinja2","kind":"摘要评测原始评分提示词","date":"main动态分支，未固定提交","verification":"已直接读取"},
+    {"id":"S14","title":"relevance.jinja2","publisher":"Microsoft / PromptFlow","url":"https://github.com/microsoft/promptflow/blob/main/examples/flows/evaluation/eval-summarization/prompts/relevance.jinja2","kind":"摘要评测原始评分提示词","date":"main动态分支，未固定提交","verification":"已直接读取"},
+    {"id":"S15","title":"fluency.jinja2","publisher":"Microsoft / PromptFlow","url":"https://github.com/microsoft/promptflow/blob/main/examples/flows/evaluation/eval-summarization/prompts/fluency.jinja2","kind":"摘要评测原始评分提示词","date":"main动态分支，未固定提交","verification":"已直接读取"},
+    {"id":"S16","title":"geval.py","publisher":"Microsoft / PromptFlow","url":"https://github.com/microsoft/promptflow/blob/main/examples/flows/evaluation/eval-summarization/geval.py","kind":"公开Python评测脚本","date":"main动态分支，未固定提交","verification":"已直接读取；未运行"},
+    {"id":"S17","title":"flow.dag.yaml","publisher":"Microsoft / PromptFlow","url":"https://github.com/microsoft/promptflow/blob/main/examples/flows/evaluation/eval-summarization/flow.dag.yaml","kind":"公开评测配置","date":"main动态分支，未固定提交","verification":"已直接读取；未运行"},
+    {"id":"S18","title":"Prompting best practices / Use examples effectively","publisher":"Anthropic","url":"https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/multishot-prompting","kind":"官方提示工程指南；旧路径转向综合指南","date":"未注明","verification":"已直接读取相关段落"},
+    {"id":"S19","title":"Controlling the length of OpenAI model responses","publisher":"OpenAI","url":"https://help.openai.com/en/articles/5072518-controlling-the-length-of-openai-model-responses","kind":"官方API使用指南","date":"页面相对更新时间未转换为确定日期","verification":"已直接读取"},
+    {"id":"S20","title":"了解并计算 Token","publisher":"OpenAI","url":"https://help.openai.com/zh-hans-cn/articles/4936856-understanding-and-counting-tokens","kind":"官方中文API说明","date":"页面相对更新时间未转换为确定日期","verification":"已直接读取"},
+    {"id":"S21","title":"Chat Completions API","publisher":"DeepSeek","url":"https://api-docs.deepseek.com/api/create-chat-completion","kind":"官方API参数及响应说明","date":"未注明","verification":"已直接读取max_tokens和response_format相关段落"}
+  ],
+  "english_pairs": [
+    {"id":"A1","label":"行动先行，删长铺垫","source_id":"S1","before":"If you're ready to purchase Office 365 for your organization, contact your Microsoft account representative.","after":"Ready to buy? Contact us.","origin":"来源明确标为Replace this / With this","note":"产品文案可以依赖按钮与页面上下文；不能据此在Agent回答里省掉必要联系人、条件或参数。"},
+    {"id":"A2","label":"先说明用户收益和动作","source_id":"S1","before":"Templates provide a starting point for creating new documents. A template can include the styles, formats, and page layouts that you use frequently. Consider creating a template if you often use the same page layout and style for documents.","after":"Save time by creating a document template that includes the styles, formats, and page layouts that you use most often. Then use the template whenever you create a new document.","origin":"来源明确标为Replace this / With this","note":"让可执行结论先出现，再补用途。原例依赖模板使用情境，不是通用回答模板。"},
+    {"id":"A3","label":"更长但更易完成任务","source_id":"S1","before":"Invalid ID","after":"You need an ID that looks like this: someone@example.com","origin":"来源明确标为Replace this / With this","note":"这是反对只优化字数的原始样例：新增格式示例降低纠错成本；不是允许编造ID格式。"},
+    {"id":"A4","label":"用直接动词替换名词化短语","source_id":"S2","before":"establish connectivity","after":"connect","origin":"原文Use this / Not this表中对应词组，本文按before/after顺序展示","note":"词组级样例；仅在语义相同的上下文中替换，不做机械全局替换。"},
+    {"id":"A5","label":"减少否定理解负担","source_id":"S3","before":"A missing path won't prevent you from continuing.","after":"You can continue without a path.","origin":"原文Not recommended / Recommended对应句","note":"保留可继续的事实，换更直接句式。不能删掉真正影响行为的否定。"},
+    {"id":"A6","label":"明确用户与动作","source_id":"S4","before":"An electronic travel authorisation is needed","after":"You need an electronic travel authorisation","origin":"原文在同句中比较两种写法；引号内无句末句号","note":"公共服务语境。来源也允许在突出结果、施事者不重要等情况下使用被动句。"},
+    {"id":"A7","label":"明确责任主体","source_id":"S5","before":"The following information must be included in the application for it to be considered complete.","after":"You must include the following information in your application.","origin":"原文Active voice / Passive voice对照表","note":"适合明确谁做什么；must承载义务，不应作为多余语气删除。"},
+    {"id":"A8","label":"消除隐藏动词","source_id":"S5","before":"We conduct an analysis of the data.","after":"We analyze data.","origin":"原文Say / Instead of对照表","note":"适合压缩动作表达；正在、计划、已完成等状态仍须保留。"}
+  ],
+  "structure_rules": [
+    {"source_id":"S6","excerpt":"Put the most important information first.","context":"Frontload your content；同节称为inverted pyramid。","note":"可作为BLUF/倒金字塔的原始依据，不归为Amazon独有方法。"},
+    {"source_id":"S6","excerpt":"Do not repeat the summary in the first paragraph.","context":"Do not repeat yourself。","note":"可对应检查摘要、首段与结尾是否重复相同信息。"}
+  ],
+  "chinese_references": [
+    {"id":"B1","source_id":"S7","excerpt":"语言力求清晰简洁，易于理解；避免冗长和啰嗦的表达。","note":"机构中文写作规范，不是AI风格检测研究。其避免模糊数词的规则不能被解释为允许补造数字；没有确数时保留不确定性。"},
+    {"id":"B2","source_id":"S8","excerpt":"原则上不以“为了……”“为贯彻落实……”开头，直接写明时间+事件核心事实。","note":"只借鉴事实前置；该校新闻对年份、称谓和标题的特殊规定不迁移为聊天规则。"},
+    {"id":"B3","source_id":"S8","excerpt":"结尾不出现“与会人员合影留念”“本次活动/会议圆满结束”“本次活动到此结束”等语句。","note":"具体套话参考来自校园新闻，不代表这些词在所有文体都禁用。"},
+    {"id":"B4","source_id":"S9","before":"好问题！这是导出功能的说明。它支持 CSV。希望这对您有帮助！","after":"导出功能支持 CSV。","origin":"社区技能第22条，原文教学样例","note":"文件面向文章润色；迁移到聊天须按任务判断，必要礼貌、道歉和情绪支持不能自动删除。"},
+    {"id":"B5","source_id":"S9","before":"我们正在对系统进行全面测试，并计划在周五进行配置调整。","after":"我们正在全面测试系统，并计划在周五调整配置。","origin":"社区技能第27条，原文教学样例","note":"保留正在、计划、时间，防止把计划写成完成。"},
+    {"id":"B6","source_id":"S9","excerpt":"模式清单是检查线索，不是词语黑名单；没有问题的段落可以原样保留。","note":"这是社区编辑约束，没有独立检测准确率或降低认知成本的实验保证。"}
+  ],
+  "evaluation_references": [
+    {"id":"C1","source_id":"S10","excerpt":"Is not apologetic and provides a clear, concise answer","kind":"llm-rubric文档中的原始value例子","note":"这是演示用标准，不直接采纳其中一律不道歉的偏好。文档允许自定义rubric、0–1分数、理由和threshold；不提供本插件已验证权重。"},
+    {"id":"C2","source_id":"S11","excerpt":"output has a specific number of words or falls within a range","kind":"word-count断言的定义","note":"同页有contains、regex、javascript、python、finish-reason等代码检查入口；中文不要把空格分词后的word-count当汉字数或真实token数。"},
+    {"id":"C3","source_id":"S12","excerpt":"The summary should be well-structured and well-organized.","dimension":"Coherence","scale":"1–5","note":"衡量句子如何组成有组织的整体；不是统计标题数量。用于摘要，迁移到Agent回答需重新定义任务要求。"},
+    {"id":"C4","source_id":"S13","excerpt":"A factually consistent summary contains only statements that are entailed by the source document.","dimension":"Consistency","scale":"1–5","note":"要求源材料支持断言；不能因为回答简短就免查事实。摘要与单一源文档对齐，不覆盖所有开放问答。"},
+    {"id":"C5","source_id":"S14","excerpt":"Annotators were instructed to penalize summaries which contained redundancies and excess information.","dimension":"Relevance","scale":"1–5","note":"与减冗余、重要信息选择最接近；仍须核对关键内容有没有遗漏。"},
+    {"id":"C6","source_id":"S15","excerpt":"the quality of the summary in terms of grammar, spelling, punctuation, word choice, and sentence structure.","dimension":"Fluency","scale":"1–3","note":"此维度不是1–5；不能不归一化就与另外三项直接平均。语句通顺也不保证事实正确。"}
+  ],
+  "script_references": [
+    {"id":"P1","source_id":"S16","file":"geval.py","purpose":"调用AzureOpenAI并解析、聚合模型给出的摘要评分。","observed_details":"读取到20个采样的配置与有效分数聚合逻辑；并非复现论文的证明。","limits":"依赖PromptFlow/AzureOpenAI等环境；未运行。示例采样参数不是DSH推荐参数，不能原样当作当前模型最佳配置。"},
+    {"id":"P2","source_id":"S17","file":"flow.dag.yaml","purpose":"将四个评分提示词与Python评分器连接，输出独立维度并进入聚合节点。","observed_details":"coherence、consistency、relevance的max_score为5，fluency为3。","limits":"仅参考拆分评分器的组织方式；不能把新闻摘要评测直接当作Agent任务完成度。"},
+    {"id":"P3","source_id":"S10","file":"文档内llm-rubric配置示例","purpose":"提供rubric、threshold和显式指定judge provider的配置入口。","observed_details":"可返回reason、score、pass；支持用中文编写评分规则。","limits":"配置示例不是独立脚本；模型裁判会有偏差，需人工校准，本文未安装或调用评分模型。"}
+  ],
+  "budget_references": [
+    {"id":"D1","source_id":"S18","excerpt":"Include 3–5 examples for best results.","kind":"官方few-shot示例数量建议","note":"同节要求相关、多样、结构清楚。这是Claude指南建议，不是DeepSeek实测结论；8组素材是候选库，无须全部注入每次请求。"},
+    {"id":"D2","source_id":"S19","excerpt":"Few-shot examples that match your desired length help the model continue the pattern.","kind":"官方回答长度引导建议","note":"同页的~80 words与max_output_tokens=120仅为演示值，不是最佳预算，也不能直接换算为中文字数。verbosity是软控制，输出上限是硬限制；具体支持取决于模型/API。"},
+    {"id":"D3","source_id":"S20","excerpt":"Token 数并不等同于单词数。同一文本可能因模型、编码和语言不同而产生不同的 Token 数。","kind":"官方计数语义","note":"使用实际目标模型计数。OpenAI的tiktoken不是所有DeepSeek模型的通用计数器；推理和可见输出需要分别理解，不能拿短答案推断低总用量。"},
+    {"id":"D4","source_id":"S21","excerpt":"The maximum number of tokens that can be generated in the chat completion.","kind":"DeepSeek max_tokens参数定义","note":"同页提示finish_reason=length可能意味着达到生成或上下文限制。API说明不证明DSH插件能直接修改该字段；也不能用硬截断替代简洁性约束。"}
+  ],
+  "limitations": [
+    "这是尽力搜集的参考集合，不是穷尽检索；21个唯一来源包含同一仓库的多个独立文件，不等于21个独立机构。",
+    "英文原例主要来自文档、产品文案与公共服务写作；不直接构成事实、决策、代码、情绪四类聊天的完整few-shot集。",
+    "找到中文编辑规范及2组社区原例，没有找到经验证的通用中文AI套话检测词表。",
+    "评分资料提供维度和实现入口，没有可直接套用到本插件的已验证权重或通过阈值；未直接测量用户理解时间或注意力消耗。",
+    "没有找到跨模型、跨语言通用的最佳回答token预算；未对DeepSeek或DSH做运行实验。",
+    "第三方代码仅链接与检查相关段落，未下载运行；动态分支以后可能变化。",
+    "Exa初稿把22条写成18条，且两组before/after不在所指原页；本参考包重新计数并剔除这两组。一个课程子目录抓取失败，未将其作为已核实脚本。"
+  ]
+}

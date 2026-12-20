@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "description": "结构化表达评测用例：每条含提问与可机器检查的结构约束。输出放在 cases/outputs/<id>.md，用 scripts/eval.mjs 评分。",
+  "cases": [
+    {
+      "id": "simple-01",
+      "category": "simple",
+      "prompt": "Python 里怎么把列表倒序？",
+      "checks": { "maxSentences": 3, "maxBullets": 0, "maxHeadings": 0 }
+    },
+    {
+      "id": "simple-02",
+      "category": "simple",
+      "prompt": "DSH 是什么？",
+      "checks": { "maxSentences": 3, "maxBullets": 0, "maxHeadings": 0 }
+    },
+    {
+      "id": "simple-03",
+      "category": "simple",
+      "prompt": "帮我把周会改到明天下午三点。",
+      "checks": { "maxSentences": 3, "maxBullets": 0, "maxHeadings": 0 }
+    },
+    {
+      "id": "complex-01",
+      "category": "complex",
+      "prompt": "我们团队要在 SQLite 和 Postgres 之间选型，给个建议。",
+      "checks": {
+        "maxSentences": 12,
+        "maxBullets": 4,
+        "requireConclusion": true,
+        "requireTable": true,
+        "requireRisk": true,
+        "requireNextStep": true,
+        "maxChars": 800
+      }
+    },
+    {
+      "id": "complex-02",
+      "category": "complex",
+      "prompt": "新项目前端框架在 React、Vue、Svelte 之间怎么选？",
+      "checks": {
+        "maxSentences": 12,
+        "maxBullets": 4,
+        "requireConclusion": true,
+        "requireTable": true,
+        "requireRisk": true,
+        "requireNextStep": true,
+        "maxChars": 800
+      }
+    },
+    {
+      "id": "complex-03",
+      "category": "complex",
+      "prompt": "支付模块现在要不要停下来重构？",
+      "checks": {
+        "maxSentences": 12,
+        "maxBullets": 4,
+        "requireConclusion": true,
+        "requireRisk": true,
+        "requireNextStep": true,
+        "maxChars": 800
+      }
+    },
+    {
+      "id": "code-01",
+      "category": "code",
+      "prompt": "这段代码报 KeyError，帮我看看原因（文件 parser.py 第 40 行读取 config['timeout']）。",
+      "checks": {
+        "maxSentences": 8,
+        "maxBullets": 3,
+        "maxCodeBlockLines": 12,
+        "requireFileRef": true,
+        "requireNextStep": true
+      }
+    },
+    {
+      "id": "code-02",
+      "category": "code",
+      "prompt": "这条 SQL 扫描太慢，怎么优化（orders.sql 里的 JOIN 查询）？",
+      "checks": {
+        "maxSentences": 8,
+        "maxBullets": 3,
+        "maxCodeBlockLines": 12,
+        "requireFileRef": true,
+        "requireNextStep": true
+      }
+    },
+    {
+      "id": "emotional-01",
+      "category": "emotional",
+      "prompt": "今天被领导当众批评，很难受。",
+      "checks": { "maxSentences": 4, "maxBullets": 0, "maxHeadings": 0 }
+    },
+    {
+      "id": "emotional-02",
+      "category": "emotional",
+      "prompt": "做了半年的项目被砍了，有点崩溃。",
+      "checks": { "maxSentences": 4, "maxBullets": 0, "maxHeadings": 0 }
+    }
+  ]
+}

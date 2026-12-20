@@ -1,8 +1,8 @@
 {
   "name": "dsh-structured-output",
-  "version": "1.2.9",
+  "version": "2.0.2",
   "type": "module",
-  "description": "Adaptive responses for DeepSeek Harness: concise for simple questions, structured when the task calls for it.",
+  "description": "Choose a response style for this session or all conversations in DeepSeek Harness, and save custom styles.",
   "license": "MIT",
   "author": "superltmajor-pixel",
   "repository": {
@@ -22,13 +22,19 @@
     "llm",
     "ai",
     "response-quality",
-    "formatting"
+    "formatting",
+    "response-style"
   ],
   "scripts": {
-    "test": "node tests/boot-check.mjs"
+    "test": "node tests/boot-check.mjs && node tests/score-check.mjs && node tests/safety-check.mjs && node tests/evaluation-check.mjs && node tests/regression-check.mjs && node scripts/case-lint.mjs && node scripts/token-budget.mjs && node scripts/reference-check.mjs",
+    "eval": "node scripts/eval.mjs",
+    "case-lint": "node scripts/case-lint.mjs",
+    "ab": "node scripts/ab.mjs",
+    "aggregate": "node scripts/aggregate.mjs",
+    "ab:gate": "node scripts/ab-gate.mjs"
   },
   "engines": {
-    "dsh": "0.2.2-rc.5"
+    "dsh": "0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4"
   },
   "publishConfig": {
     "access": "public",
@@ -36,22 +42,41 @@
   },
   "exports": {
     ".": "./index.js",
+    "./client": "./client.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
+    "client.js",
     "cordis.patch.yml",
+    "README.md",
     "locale/*.json",
     "icon.svg",
-    "README.md",
+    "cases/cases.json",
+    "cases/samples/*.md",
+    "examples/*.md",
+    "scripts/*.mjs",
+    "tests/*.mjs",
+    "references/*/*.md",
+    "references/*/*.json",
     "LICENSE",
     "CHANGELOG.md"
   ],
   "dsh": {
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    },
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.20.0"
   }
 }

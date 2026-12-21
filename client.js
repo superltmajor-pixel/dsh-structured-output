@@ -154,7 +154,12 @@ window.__ModuleLoader__.load({
         if (busy) return false
         setBusy(true); setError('')
         try {
-          const ok = await form.mutate([{ op: 'set', path: ['preferences'], value: JSON.stringify(next) }])
+          // Fence the whole preferences blob against the revision this pane read.
+          // Without the explicit revision the host substitutes its latest revision,
+          // so an older settings pane or model menu could overwrite a newer choice.
+          const revision = snapshot?.revision
+          if (!Number.isInteger(revision)) { setError('conflict'); return false }
+          const ok = await form.mutate([{ op: 'set', path: ['preferences'], value: JSON.stringify(next) }], revision)
           if (!ok) setError('conflict')
           return ok
         } catch { setError('error'); return false }

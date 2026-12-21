@@ -20,13 +20,13 @@
 
 ## 安装
 
-仓库当前源码为 **2.0.2**，适配 DeepSeek Harness 0.3.0-rc.1 至 rc.4。npm 上的公开版本仍是 1.2.9，2.0.2 尚未发布到 npm。
+当前版本 **2.0.3** 已发布到 [npm](https://www.npmjs.com/package/dsh-structured-output) 与 [GitHub](https://github.com/superltmajor-pixel/dsh-structured-output)，适配 DeepSeek Harness 0.3.0-rc.1 至 rc.4。
 
-试用 2.0.2 可在 DeepSeek Harness 的插件管理器中选择本地目录安装本仓库。若已启用旧版 `@local/dsh-structured-output`，请先停用再切换。安装后可在插件管理中停用、重新启用或卸载「回答风格」。
+可在 DeepSeek Harness 的插件市场搜索 `dsh-structured-output`，或在插件管理器中安装该包；也可选择本地目录安装本仓库。若已启用旧版 `@local/dsh-structured-output`，请先停用再切换，避免两个版本同时生效。安装后可在插件管理中停用、重新启用或卸载「回答风格」。
 
 ## 兼容
 
-面向 DSH 0.3.0-rc.1、0.3.0-rc.2、0.3.0-rc.3 与 0.3.0-rc.4。客户端使用模型菜单的 `conversation.input.model.options`、`conversation.input.model.pane` 和设置页的 `settings.general.group`，通过 `configForms` 读写插件条目，不再占用输入框。宿主通过 `systemPrompt.section` 读取当前风格。`tests/host-check.mjs` 使用安装版提示词服务隔离检查会话覆盖、动态更新、变量原样传递和卸载恢复。该测试不修改用户设置，也不调用模型。
+面向 DSH 0.3.0-rc.1、0.3.0-rc.2、0.3.0-rc.3 与 0.3.0-rc.4。客户端使用模型菜单的 `conversation.input.model.options`、`conversation.input.model.pane` 和设置页的 `settings.general.group`，通过 `configForms` 读写插件条目，不再占用输入框。保存时把当前面板读到的配置修订号传给宿主；如果设置已被另一个窗口或菜单更新，旧面板的保存会被拒绝并提示重新选择，避免整份偏好覆盖新值。宿主通过 `systemPrompt.section` 读取当前风格。`tests/host-check.mjs` 使用安装版提示词服务隔离检查会话覆盖、动态更新、变量原样传递和卸载恢复；`tests/client-check.mjs` 用隔离的浏览器端加载检查设置页和模型菜单的保存保护。这些测试不修改用户设置，也不调用模型。
 
 ## 样例与评测
 

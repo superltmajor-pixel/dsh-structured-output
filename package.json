@@ -1,6 +1,6 @@
 {
   "name": "dsh-structured-output",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "type": "module",
   "description": "Choose a response style for this session or all conversations in DeepSeek Harness, and save custom styles.",
   "license": "MIT",
@@ -35,7 +35,7 @@
     "ab:gate": "node scripts/ab-gate.mjs"
   },
   "engines": {
-    "dsh": "0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4"
+    "dsh": "^0.3.0-rc.1"
   },
   "publishConfig": {
     "access": "public",

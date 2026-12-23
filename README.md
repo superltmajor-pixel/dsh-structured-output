@@ -1,5 +1,9 @@
 # 回答风格 · Structured Output
 
+[![npm](https://img.shields.io/npm/v/dsh-structured-output?color=2b7fff&label=npm)](https://www.npmjs.com/package/dsh-structured-output)
+
+为 DeepSeek Harness 设置默认回答风格，也可以为单个会话选择不同的表达方式。
+
 打开模型与推理等级的选择菜单，点击「回答风格」进入二级菜单。默认选中「跟随全局」，选择具体风格只影响当前会话；选回「跟随全局」可以取消覆盖。已生成的回答保持原样。
 
 | 风格 | 用途 |
@@ -20,13 +24,13 @@
 
 ## 安装
 
-当前版本 **2.0.3** 已发布到 [npm](https://www.npmjs.com/package/dsh-structured-output) 与 [GitHub](https://github.com/superltmajor-pixel/dsh-structured-output)，适配 DeepSeek Harness 0.3.0-rc.1 至 rc.4。
+如果升级到 DSH 0.3.0-rc.5 后「回答风格」消失，请更新到 2.0.4 或更高版本并重新启用。已有设置无需迁移。
 
 可在 DeepSeek Harness 的插件市场搜索 `dsh-structured-output`，或在插件管理器中安装该包；也可选择本地目录安装本仓库。若已启用旧版 `@local/dsh-structured-output`，请先停用再切换，避免两个版本同时生效。安装后可在插件管理中停用、重新启用或卸载「回答风格」。
 
 ## 兼容
 
-面向 DSH 0.3.0-rc.1、0.3.0-rc.2、0.3.0-rc.3 与 0.3.0-rc.4。客户端使用模型菜单的 `conversation.input.model.options`、`conversation.input.model.pane` 和设置页的 `settings.general.group`，通过 `configForms` 读写插件条目，不再占用输入框。保存时把当前面板读到的配置修订号传给宿主；如果设置已被另一个窗口或菜单更新，旧面板的保存会被拒绝并提示重新选择，避免整份偏好覆盖新值。宿主通过 `systemPrompt.section` 读取当前风格。`tests/host-check.mjs` 使用安装版提示词服务隔离检查会话覆盖、动态更新、变量原样传递和卸载恢复；`tests/client-check.mjs` 用隔离的浏览器端加载检查设置页和模型菜单的保存保护。这些测试不修改用户设置，也不调用模型。
+当前源码的 DSH 兼容范围为 `^0.3.0-rc.1`，升级到 0.4 时需重新验证。客户端使用模型菜单的 `conversation.input.model.options`、`conversation.input.model.pane` 和设置页的 `settings.general.group`，通过 `configForms` 读写插件条目，不再占用输入框。保存时把当前面板读到的配置修订号传给宿主；如果设置已被另一个窗口或菜单更新，旧面板的保存会被拒绝并提示重新选择，避免整份偏好覆盖新值。宿主通过 `systemPrompt.section` 读取当前风格。`tests/host-check.mjs` 使用安装版提示词服务隔离检查会话覆盖、动态更新、变量原样传递和卸载恢复；`tests/client-check.mjs` 用隔离的浏览器端加载检查设置页和模型菜单的保存保护。这些测试不修改用户设置，也不调用模型。
 
 ## 样例与评测
 
@@ -83,3 +87,5 @@ npm run ab:gate -- --map out/pairwise-map.json --scores judge1.json judge2.json 
 按需提示通过宿主正常装配，仍是软约束。命中时会额外占用少量输入 Token，提示词变动也可能影响前缀缓存复用。`tests/boot-check.mjs` 覆盖触发、常规回退、并行 Agent、回合清理和卸载。现有样例仍用于离线评测。
 
 通过 DSH 插件管理器安装或启停，勿手工编辑 profile 清单。
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

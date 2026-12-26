@@ -126,4 +126,33 @@ const deep = findAll(noRevision, node => node.type === 'button' && node.props?.[
 await deep.props.onClick();
 assert.equal(writes.length, 3);
 
+// The progress switch shows the schema default (on) and saves only its own field with a revision fence.
+let progressRevision = 20;
+const progressWrites = [];
+const progressState = { snapshot: { status: 'ready', value: { preferences }, writable: true, revision: 20 } };
+const progressCalls = setup(progressState, async (ops, expectedRevision) => {
+  progressWrites.push({ ops, expectedRevision });
+  if (expectedRevision !== progressRevision) return false;
+  progressRevision += 1;
+  if (ops.length === 1 && ops[0].path?.[0] === 'progressUpdates') {
+    progressState.snapshot = { ...progressState.snapshot, revision: progressRevision, value: { ...progressState.snapshot.value, progressUpdates: ops[0].value } };
+  }
+  return true;
+});
+const progressSwitch = () => findAll(progressCalls.render('settings.general.group', { t: key => key }), node => node.props?.['data-rs-progress'] !== undefined)[0];
+assert.equal(progressSwitch().props.role, 'switch');
+assert.equal(progressSwitch().props['aria-checked'], true);
+await progressSwitch().props.onClick();
+assert.equal(progressWrites.length, 1);
+assert.equal(progressWrites[0].expectedRevision, 20);
+assert.deepEqual(JSON.parse(JSON.stringify(progressWrites[0].ops)), [{ op: 'set', path: ['progressUpdates'], value: false }]);
+assert.equal(progressSwitch().props['aria-checked'], false);
+
+// A stale progress switch is rejected rather than flipping the value from another revision.
+progressRevision = 22;
+progressState.snapshot = { ...progressState.snapshot, revision: 21 };
+await progressSwitch().props.onClick();
+assert.equal(progressWrites.length, 2);
+assert.equal(progressWrites[1].expectedRevision, 21);
+
 console.log('client-check ok · revision fencing across settings and session style saves');

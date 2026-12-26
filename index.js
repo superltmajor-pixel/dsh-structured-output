@@ -2,7 +2,7 @@ import z from '@deepseek-ai/schemastery'
 
 export const Config = z.object({
   preferences: z.string().default('{}').volatile(),
-  progressUpdates: z.boolean().default(false),
+  progressUpdates: z.boolean().default(true),
 })
 
 /** Stable Loader identity. */
@@ -11,7 +11,7 @@ export const name = 'structured-output'
 /** Prompt registry; a global mount contributes to every agent scope. */
 export const inject = ['systemPrompt']
 
-/** Optional execution-progress narration, only injected for DeepSeek models when enabled. */
+/** Execution-progress narration. On by default; only injected for DeepSeek models. */
 export const PROGRESS_CONTRACT = `执行过程进度汇报（只约束面向用户的助手正文，不改变工具参数、代码或交付文件）：
 1. 多步工具任务中，开新阶段或新一批工具调用前，在发起这批工具调用的同一条回复正文里，先用一句话（约 20–50 字）说明你刚发现什么、接下来要查或要改什么，再发起工具调用；不要只写在思考（reasoning）里。
 2. 阶段切换时（如诊断完成准备修改、修改完成准备验证、验证发现问题准备回修），用一句话向用户同步该阶段的真实结论，再进入下一步。
@@ -91,8 +91,9 @@ export function apply(ctx, config) {
     return styleContract(settings, id)
   }
   const order = ctx.systemPrompt.getSectionOrder?.('STRUCTURED_OUTPUT') ?? 9900
-  const progressEnabled = typeof config?.progressUpdates === 'object' && config.progressUpdates !== null
-    ? Boolean(config.progressUpdates.get?.()) : Boolean(config?.progressUpdates)
+  const configuredProgress = typeof config?.progressUpdates === 'object' && config.progressUpdates !== null
+    ? config.progressUpdates.get?.() : config?.progressUpdates
+  const progressEnabled = configuredProgress !== false
   const progressSection = {
     name: 'local:progress-updates',
     order: order + 2,

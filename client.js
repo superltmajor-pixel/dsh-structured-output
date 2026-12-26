@@ -10,6 +10,7 @@ window.__ModuleLoader__.load({
       zh: {
         title:'回答风格', settingsGroup:'回答偏好', inherit:'跟随全局', auto:'智能适配', brief:'简洁直接', deep:'深度解析', report:'专业报告', chat:'自然对话',
         defaultLabel:'默认回答风格', defaultHint:'新会话默认使用此风格，也可在会话中单独切换。', customTitle:'自定义回答风格', customHint:'按自己的表达习惯创建风格，之后可在会话里单独选用。',
+        progressLabel:'过程进度汇报', progressHint:'多步任务中，先简短说明刚发现什么、接下来做什么。仅对 DeepSeek 模型生效。',
         addAction:'新建风格', create:'创建', save:'保存', cancel:'取消', edit:'编辑', remove:'删除', confirmTitle:'删除「{name}」？', confirmRemove:'确认删除',
         name:'风格名称', text:'表达偏好', example:'例如，先用一句话给出建议，再用具体例子说明理由。',
         hint:'只填写你希望的表达方式，不要写入敏感信息。最多 600 字。', deletion:'删除后，使用该风格的会话将改为跟随全局。若它是全局默认，将恢复「智能适配」。',
@@ -21,6 +22,7 @@ window.__ModuleLoader__.load({
       en: {
         title:'Response style', settingsGroup:'Response preferences', inherit:'Use global default', auto:'Adaptive', brief:'Concise', deep:'In depth', report:'Professional report', chat:'Conversational',
         defaultLabel:'Default response style', defaultHint:'New conversations use this style. You can switch styles within a conversation.', customTitle:'Custom response styles', customHint:'Create styles for your own way of writing, then pick them in any conversation.',
+        progressLabel:'Progress updates', progressHint:'For multi-step work, briefly say what you found and what happens next. Applies to DeepSeek models only.',
         addAction:'New style', create:'Create', save:'Save', cancel:'Cancel', edit:'Edit', remove:'Delete', confirmTitle:'Delete “{name}”?', confirmRemove:'Delete style',
         name:'Style name', text:'Writing preferences', example:'For example, give the recommendation first, then explain it with a concrete example.',
         hint:'Only describe how you want answers written. Do not include sensitive information. Up to 600 characters.', deletion:'Conversations using this style will follow the global default. Deleting the default restores Adaptive.',
@@ -53,6 +55,11 @@ window.__ModuleLoader__.load({
       .rs-setting-copy{min-width:0;flex:1}
       .rs-setting-title{font-size:14px;line-height:22px}
       .rs-setting-desc{margin-top:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary,var(--dsw-alias-label-secondary))}
+      .rs-switch{box-sizing:border-box;display:inline-flex;align-items:center;flex:none;width:40px;height:24px;padding:2px;border:1px solid var(--dsw-alias-border-l2,#8883);border-radius:999px;background:var(--dsw-alias-bg-module-platform,var(--dsw-alias-bg-layer-2));cursor:pointer;transition:background .15s,border-color .15s}
+      .rs-switch-thumb{display:block;width:18px;height:18px;border-radius:50%;background:var(--dsw-alias-label-tertiary,var(--dsw-alias-label-secondary));transition:transform .15s,background .15s}
+      .rs-switch[aria-checked=true]{border-color:transparent;background:var(--dsw-alias-state-business-primary,Highlight)}
+      .rs-switch[aria-checked=true] .rs-switch-thumb{background:#fff;transform:translateX(16px)}
+      .rs-switch:disabled{opacity:.45;cursor:default}
       .rs-select,.rs-add{height:36px;padding:0 14px;border:0;border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-module-platform,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-primary);font-size:14px;line-height:22px;cursor:pointer}
       .rs-select{min-width:112px;max-width:min(220px,50%);text-overflow:ellipsis}
       .rs-select:disabled{opacity:.5;cursor:default}
@@ -150,22 +157,30 @@ window.__ModuleLoader__.load({
           else phase = 'unavailable'
         } catch { phase = 'unavailable' }
       }
-      async function save(next) {
+      const progressUpdates = snapshot?.status === 'ready' ? snapshot.value?.progressUpdates !== false : true
+      async function write(ops) {
         if (busy) return false
         setBusy(true); setError('')
         try {
-          // Fence the whole preferences blob against the revision this pane read.
-          // Without the explicit revision the host substitutes its latest revision,
-          // so an older settings pane or model menu could overwrite a newer choice.
+          // Fence every write (including the standalone progress switch) against the revision this pane read.
           const revision = snapshot?.revision
           if (!Number.isInteger(revision)) { setError('conflict'); return false }
-          const ok = await form.mutate([{ op: 'set', path: ['preferences'], value: JSON.stringify(next) }], revision)
+          const ok = await form.mutate(ops, revision)
           if (!ok) setError('conflict')
           return ok
         } catch { setError('error'); return false }
         finally { setBusy(false) }
       }
-      return { phase, prefs, writable, busy, error, setError, save }
+      async function save(next) {
+        // Fence the whole preferences blob against the revision this pane read.
+        // Without the explicit revision the host substitutes its latest revision,
+        // so an older settings pane or model menu could overwrite a newer choice.
+        return write([{ op: 'set', path: ['preferences'], value: JSON.stringify(next) }])
+      }
+      async function saveProgress(enabled) {
+        return write([{ op: 'set', path: ['progressUpdates'], value: enabled }])
+      }
+      return { phase, prefs, writable, busy, error, setError, save, saveProgress, progressUpdates }
     }
     function tickIcon() {
       return h('svg', { className: 'rs-option-mark', width: 14, height: 14, viewBox: '0 0 12 12', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M2 6.2 4.8 9 10 3' }))
@@ -227,7 +242,7 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'rs-pane', 'data-rs-pane': '', ref: paneRef }, rows)
     }
     function StyleSettings({ t, form }) {
-      const { phase, prefs, writable, busy, error, setError, save } = usePreferences(form)
+      const { phase, prefs, writable, busy, error, setError, save, saveProgress, progressUpdates } = usePreferences(form)
       const [draft, setDraft] = useState(null)
       const [confirmId, setConfirmId] = useState('')
       const firstField = useRef(null)
@@ -285,6 +300,12 @@ window.__ModuleLoader__.load({
             h('option', { value: 'auto' }, t('auto')),
             ...modes.filter(id => id !== 'auto').map(id => h('option', { key: id, value: id }, t(id))),
             ...prefs.custom.map(x => h('option', { key: 'custom:' + x.id, value: x.id }, x.name)))),
+        h('div', { key: 'progress-row', className: 'rs-setting-row' },
+          h('div', { className: 'rs-setting-copy' },
+            h('div', { className: 'rs-setting-title' }, t('progressLabel')),
+            h('div', { className: 'rs-setting-desc' }, t('progressHint'))),
+          h('button', { type: 'button', role: 'switch', className: 'rs-switch', 'aria-checked': progressUpdates, 'aria-label': t('progressLabel'), disabled: locked, onClick: () => saveProgress(!progressUpdates), 'data-rs-progress': '' },
+            h('span', { className: 'rs-switch-thumb' }))),
         h('div', { key: 'custom-head', className: 'rs-setting-row' },
           h('div', { className: 'rs-setting-copy' },
             h('div', { className: 'rs-setting-title' }, t('customTitle')),

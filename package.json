@@ -1,6 +1,6 @@
 {
   "name": "dsh-structured-output",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "type": "module",
   "description": "Choose a response style for this session or all conversations in DeepSeek Harness, and save custom styles.",
   "license": "MIT",

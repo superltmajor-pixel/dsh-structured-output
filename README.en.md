@@ -16,7 +16,7 @@ Open the model and reasoning effort menu, then click 「回答风格」 to open 
 | 专业报告 (Professional report) | Compares evidence and recommendations along consistent dimensions |
 | 自然对话 (Natural conversation) | Uses mainly paragraphs, with fewer headings and lists |
 
-Choose the default response style in 「设置 → 通用设置 → 回答偏好」 (Settings → General → Response preferences), or click 「新建风格」 (New style) and enter a name and up to 600 characters of expression preferences. Editing an existing style also affects sessions that use it. Deleting requires confirmation; sessions that reference it switch back to Follow global. Deleting the global default restores Adaptive.
+Choose the default response style in 「设置 → 通用设置 → 回答偏好」 (Settings → General → Response preferences), or click 「新建风格」 (New style) and enter a name and up to 600 characters of expression preferences. Editing an existing style also affects sessions that use it. Deleting requires confirmation; sessions that reference it switch back to Follow global. Deleting the global default restores Adaptive. The same page has a 「过程进度汇报」 (Progress updates) switch: it is on by default and lets the model briefly state its progress during multi-step work; it applies to DeepSeek models only and can be turned off at any time.
 
 The global default, per-session style assignments and custom styles are stored in the current DSH configuration. Selected custom preferences are sent to the model with the request — do not include sensitive information. If a save conflicts, read again before editing. A style takes effect the next time the model request is assembled and makes no extra model call. Explicit format and detail requirements take precedence; results may vary by model.
 
@@ -32,7 +32,7 @@ Search for `dsh-structured-output` in the DeepSeek Harness plugin market, instal
 
 ## Optional configuration
 
-- `progressUpdates` (boolean, default `false`): when enabled, additionally registers the `local:progress-updates` prompt section. It asks the model to report progress to the user in one short Chinese sentence at batch transitions in multi-step tool tasks (in the assistant's visible text, not its reasoning). It is injected only for DeepSeek models (judged from the current request's `provider` / `model`; Kimi, GPT and other models get an empty section). When disabled the section is not registered and the default behaviour is unchanged.
+- `progressUpdates` (boolean, default `true`): toggled by the 「过程进度汇报」 (Progress updates) switch in 「设置 → 通用设置 → 回答偏好」 (Settings → General → Response preferences). When enabled, additionally registers the `local:progress-updates` prompt section: it asks the model to report progress to the user in one short Chinese sentence at batch transitions in multi-step tool tasks (in the assistant's visible text, not its reasoning). It is injected only for DeepSeek models (judged from the current request's `provider` / `model`; Kimi, GPT and other models get an empty section). When disabled the section is not registered and behaviour matches the version before this feature.
 
 ## Compatibility
 

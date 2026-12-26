@@ -1,6 +1,6 @@
 {
   "name": "dsh-structured-output",
-  "version": "2.0.4",
+  "version": "2.1.0",
   "type": "module",
   "description": "Choose a response style for this session or all conversations in DeepSeek Harness, and save custom styles.",
   "license": "MIT",
@@ -27,7 +27,7 @@
     "response-style"
   ],
   "scripts": {
-    "test": "node tests/boot-check.mjs && node tests/client-check.mjs && node tests/score-check.mjs && node tests/safety-check.mjs && node tests/evaluation-check.mjs && node tests/regression-check.mjs && node scripts/case-lint.mjs && node scripts/token-budget.mjs && node scripts/reference-check.mjs",
+    "test": "node tests/boot-check.mjs && node tests/progress-check.mjs && node tests/client-check.mjs && node tests/score-check.mjs && node tests/safety-check.mjs && node tests/evaluation-check.mjs && node tests/regression-check.mjs && node scripts/case-lint.mjs && node scripts/token-budget.mjs && node scripts/reference-check.mjs",
     "eval": "node scripts/eval.mjs",
     "case-lint": "node scripts/case-lint.mjs",
     "ab": "node scripts/ab.mjs",
@@ -53,6 +53,7 @@
     "client.js",
     "cordis.patch.yml",
     "README.md",
+    "README.en.md",
     "locale/*.json",
     "icon.svg",
     "cases/cases.json",

@@ -2,6 +2,8 @@
 
 [![npm](https://img.shields.io/npm/v/dsh-structured-output?color=2b7fff&label=npm)](https://www.npmjs.com/package/dsh-structured-output)
 
+[English](./README.en.md) | 简体中文
+
 为 DeepSeek Harness 设置默认回答风格，也可以为单个会话选择不同的表达方式。
 
 打开模型与推理等级的选择菜单，点击「回答风格」进入二级菜单。默认选中「跟随全局」，选择具体风格只影响当前会话；选回「跟随全局」可以取消覆盖。已生成的回答保持原样。
@@ -27,6 +29,10 @@
 如果升级到 DSH 0.3.0-rc.5 后「回答风格」消失，请更新到 2.0.4 或更高版本并重新启用。已有设置无需迁移。
 
 可在 DeepSeek Harness 的插件市场搜索 `dsh-structured-output`，或在插件管理器中安装该包；也可选择本地目录安装本仓库。若已启用旧版 `@local/dsh-structured-output`，请先停用再切换，避免两个版本同时生效。安装后可在插件管理中停用、重新启用或卸载「回答风格」。
+
+## 可选配置
+
+- `progressUpdates`（布尔，默认 `false`）：开启后额外注册 `local:progress-updates` 提示词段落，要求模型在多步工具任务的批次切换处用一句简短中文向用户汇报进展（写进助手正文而非思考链）。仅对 DeepSeek 模型注入（按当前请求 `provider` / `model` 判断，Kimi、GPT 等其它模型返回空），关闭时不注册该段落，默认行为与原版完全一致。
 
 ## 兼容
 

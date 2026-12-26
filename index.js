@@ -1,12 +1,29 @@
 import z from '@deepseek-ai/schemastery'
 
-export const Config = z.object({ preferences: z.string().default('{}').volatile() })
+export const Config = z.object({
+  preferences: z.string().default('{}').volatile(),
+  progressUpdates: z.boolean().default(false),
+})
 
 /** Stable Loader identity. */
 export const name = 'structured-output'
 
 /** Prompt registry; a global mount contributes to every agent scope. */
 export const inject = ['systemPrompt']
+
+/** Optional execution-progress narration, only injected for DeepSeek models when enabled. */
+export const PROGRESS_CONTRACT = `执行过程进度汇报（只约束面向用户的助手正文，不改变工具参数、代码或交付文件）：
+1. 多步工具任务中，开新阶段或新一批工具调用前，在发起这批工具调用的同一条回复正文里，先用一句话（约 20–50 字）说明你刚发现什么、接下来要查或要改什么，再发起工具调用；不要只写在思考（reasoning）里。
+2. 阶段切换时（如诊断完成准备修改、修改完成准备验证、验证发现问题准备回修），用一句话向用户同步该阶段的真实结论，再进入下一步。
+3. 简洁务实：只说结论、发现和下一步动作，不写寒暄套话，不复读工具原始输出，不把未验证的猜测说成事实。
+4. 一两步就能完成的简单任务不用强行分段汇报，正常在最后一次性回答即可。`
+
+export function isDeepSeekModel(context) {
+  const requestContext = context?.session?.requestContext?.()
+  const provider = context?.modelSelection?.provider ?? requestContext?.provider ?? ''
+  const model = context?.modelSelection?.model ?? requestContext?.model ?? ''
+  return /deepseek/iu.test(provider) || /deepseek/iu.test(model)
+}
 
 /** Presentation preferences only; task correctness and completion take priority. */
 export const CONTRACT = `表达方式（仅约束给用户的自然语言，不约束工具调用、工具参数、代理间消息、代码、文件正文或机器可读输出）：
@@ -74,9 +91,20 @@ export function apply(ctx, config) {
     return styleContract(settings, id)
   }
   const order = ctx.systemPrompt.getSectionOrder?.('STRUCTURED_OUTPUT') ?? 9900
-  if (typeof ctx.on !== 'function') {
-    return ctx.systemPrompt.section({ name: 'local:structured-output', order, text: CONTRACT })
+  const progressEnabled = typeof config?.progressUpdates === 'object' && config.progressUpdates !== null
+    ? Boolean(config.progressUpdates.get?.()) : Boolean(config?.progressUpdates)
+  const progressSection = {
+    name: 'local:progress-updates',
+    order: order + 2,
+    interpolate: false,
+    text: context => (isDeepSeekModel(context) ? PROGRESS_CONTRACT : ''),
   }
+  if (typeof ctx.on !== 'function') {
+    const disposeProgress = progressEnabled ? ctx.systemPrompt.section(progressSection) : undefined
+    const disposeMain = ctx.systemPrompt.section({ name: 'local:structured-output', order, text: CONTRACT })
+    return () => { disposeMain(); disposeProgress?.() }
+  }
+  const disposeProgress = progressEnabled ? ctx.systemPrompt.section(progressSection) : undefined
 
   // DSH claims inbox messages before assembling the prompt. pre-step runs after
   // assembly. DSH uses the same Agent object as the assembly's scope key.
@@ -108,5 +136,6 @@ export function apply(ctx, config) {
     offStatus()
     active.clear()
     disposeSection()
+    disposeProgress?.()
   }
 }

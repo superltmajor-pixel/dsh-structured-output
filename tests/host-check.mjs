@@ -29,8 +29,7 @@ try {
   assert.equal(baseline.contexts.length, 1);
   assert.equal(baseline.variables.test_value, 'unchanged-value');
   assert.ok(baselineText.includes('host-rule unchanged-value'));
-  // Keep the host-integration baseline focused on the original term by disabling the new default-on section here.
-  const dispose = apply({ systemPrompt: service }, { progressUpdates: false });
+  const dispose = apply({ systemPrompt: service });
   const enabled = await service.assemble();
   const ours = enabled.sections.filter((s) => s.name === 'local:structured-output');
   assert.equal(ours.length, 1);
@@ -38,7 +37,11 @@ try {
   const names = enabled.sections.map((s) => s.name);
   assert.ok(names.indexOf('test:before') < names.indexOf('local:structured-output'));
   assert.ok(names.indexOf('local:structured-output') < names.indexOf('test:after'));
-  assert.deepEqual(enabled.sections.filter((s) => s.name !== 'local:structured-output'), baseline.sections);
+  const added = ['local:structured-output', 'local:progress-updates'];
+  assert.deepEqual(enabled.sections.filter((s) => !added.includes(s.name)), baseline.sections);
+  const progress = enabled.sections.find((s) => s.name === 'local:progress-updates');
+  assert.ok(progress);
+  assert.equal(progress.order, placement + 2);
   assert.deepEqual(enabled.tools, baseline.tools);
   assert.deepEqual(enabled.contexts, baseline.contexts);
   assert.deepEqual(enabled.variables, baseline.variables);

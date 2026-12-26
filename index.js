@@ -2,7 +2,7 @@ import z from '@deepseek-ai/schemastery'
 
 export const Config = z.object({
   preferences: z.string().default('{}').volatile(),
-  progressUpdates: z.boolean().default(true),
+  progressUpdates: z.boolean().default(true).volatile(),
 })
 
 /** Stable Loader identity. */
@@ -91,21 +91,23 @@ export function apply(ctx, config) {
     return styleContract(settings, id)
   }
   const order = ctx.systemPrompt.getSectionOrder?.('STRUCTURED_OUTPUT') ?? 9900
-  const configuredProgress = typeof config?.progressUpdates === 'object' && config.progressUpdates !== null
-    ? config.progressUpdates.get?.() : config?.progressUpdates
-  const progressEnabled = configuredProgress !== false
+  const progressEnabled = () => {
+    const configured = typeof config?.progressUpdates === 'object' && config.progressUpdates !== null
+      ? config.progressUpdates.get?.() : config?.progressUpdates
+    return configured !== false
+  }
   const progressSection = {
     name: 'local:progress-updates',
     order: order + 2,
     interpolate: false,
-    text: context => (isDeepSeekModel(context) ? PROGRESS_CONTRACT : ''),
+    text: context => (progressEnabled() && isDeepSeekModel(context) ? PROGRESS_CONTRACT : ''),
   }
   if (typeof ctx.on !== 'function') {
-    const disposeProgress = progressEnabled ? ctx.systemPrompt.section(progressSection) : undefined
+    const disposeProgress = ctx.systemPrompt.section(progressSection)
     const disposeMain = ctx.systemPrompt.section({ name: 'local:structured-output', order, text: CONTRACT })
     return () => { disposeMain(); disposeProgress?.() }
   }
-  const disposeProgress = progressEnabled ? ctx.systemPrompt.section(progressSection) : undefined
+  const disposeProgress = ctx.systemPrompt.section(progressSection)
 
   // DSH claims inbox messages before assembling the prompt. pre-step runs after
   // assembly. DSH uses the same Agent object as the assembly's scope key.

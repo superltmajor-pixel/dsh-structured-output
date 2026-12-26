@@ -22,27 +22,29 @@ const nativeDeepSeek = { modelSelection: { provider: 'deepseek', model: 'deepsee
 const kimi = { modelSelection: { provider: 'magpie', model: 'kimi-k3.2-flash' } };
 const gpt = { modelSelection: { provider: 'openai', model: 'gpt-5.2' } };
 
-// Default on: omitted config and empty preferences still register the section.
-assert.equal(mod.Config({}).progressUpdates, true);
-for (const cfg of [undefined, { preferences: '{}' }, { progressUpdates: true }, { progressUpdates: { get: () => true } }]) {
+// Default on and volatile: omitted config and empty preferences both expose the getter as true.
+assert.equal(mod.Config({}).progressUpdates.get(), true);
+for (const cfg of [undefined, { preferences: '{}' }, { progressUpdates: { get: () => true } }]) {
   const h = harness();
   const dispose = mod.apply(h.ctx, cfg);
   assert.equal(h.sections.size, 2);
-  assert.ok(h.sections.has('local:progress-updates'));
+  const text = h.sections.get('local:progress-updates').text;
+  assert.equal(text(deepseek), mod.PROGRESS_CONTRACT);
   dispose();
   assert.equal(h.sections.size, 0);
   assert.equal(h.disposed, 2);
 }
 
-// Explicit off: extra section is NOT registered at all.
+// Explicit off: the volatile section stays registered so the settings switch can turn it on again,
+// but it contributes empty text to every model.
 for (const cfg of [{ preferences: '{}', progressUpdates: false }, { progressUpdates: { get: () => false } }]) {
   const h = harness();
   const dispose = mod.apply(h.ctx, cfg);
-  assert.equal(h.sections.has('local:progress-updates'), false);
-  assert.equal(h.sections.size, 1);
+  assert.ok(h.sections.has('local:progress-updates'));
+  assert.equal(h.sections.get('local:progress-updates').text(deepseek), '');
   dispose();
   assert.equal(h.sections.size, 0);
-  assert.equal(h.disposed, 1);
+  assert.equal(h.disposed, 2);
 }
 
 // Enabled: section only returns text for DeepSeek models.
@@ -60,6 +62,18 @@ assert.equal(sec.text({ session: { requestContext: () => ({ provider: 'magpie', 
 dispose();
 assert.equal(h.sections.size, 0);
 assert.equal(h.disposed, 2);
+
+// A volatile getter is read on every prompt assembly: toggling off/on takes effect without re-registering.
+let enabled = true;
+const live = harness();
+const disposeLive = mod.apply(live.ctx, { progressUpdates: { get: () => enabled } });
+const liveSec = live.sections.get('local:progress-updates');
+assert.equal(liveSec.text(deepseek), mod.PROGRESS_CONTRACT);
+enabled = false;
+assert.equal(liveSec.text(deepseek), '');
+enabled = true;
+assert.equal(liveSec.text(deepseek), mod.PROGRESS_CONTRACT);
+disposeLive();
 
 // Fallback branch without ctx.on also defaults on and disposes cleanly.
 const sections2 = new Map();

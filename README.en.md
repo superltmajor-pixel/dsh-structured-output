@@ -10,7 +10,7 @@ Open the model and reasoning effort menu, then click 「回答风格」 to open 
 
 | Style | Purpose |
 |---|---|
-| 智能适配 (Adaptive, default) | Organizes the answer around the question's complexity, using the 1.2.9 expression rules |
+| 智能适配 (Adaptive, default) | Organizes the answer around the question's complexity, using the established expression rules |
 | 简洁直接 (Concise) | Leads with the result and keeps necessary evidence and limits |
 | 深度解析 (Deep dive) | Explains principles, examples and boundaries of use |
 | 专业报告 (Professional report) | Compares evidence and recommendations along consistent dimensions |
@@ -26,17 +26,17 @@ The three-level examples and experimental material from 1.2.7 remain in the repo
 
 ## Install
 
-If 「回答风格」 disappears after upgrading to DSH 0.3.0-rc.5, update to 2.0.4 or later and enable it again. Existing settings do not need migration.
+Supports DSH `^0.4.0-rc.1`, including **0.4.0-rc.2**. For DSH 0.3.0-rc.5, install `dsh-structured-output@2.1.2`. Existing settings carry over.
 
-Search for `dsh-structured-output` in the DeepSeek Harness plugin market, install the package from the plugin manager, or install this repository from a local directory. If an older `@local/dsh-structured-output` is enabled, disable it before switching so both versions are not active at once. After installation you can disable, re-enable or uninstall 「回答风格」 from plugin management.
+Search for `dsh-structured-output` in the DeepSeek Harness plugin market, install the package from the plugin manager, or install this repository from a local directory. After installation you can disable, re-enable or uninstall 「回答风格」 from plugin management.
 
 ## Optional configuration
 
-- `progressUpdates` (boolean, default `true`): toggled by the 「过程进度汇报」 (Progress updates) switch in 「设置 → 通用设置 → 回答偏好」 (Settings → General → Response preferences). When enabled, additionally registers the `local:progress-updates` prompt section: it asks the model to report progress to the user in one short Chinese sentence at batch transitions in multi-step tool tasks (in the assistant's visible text, not its reasoning). It is injected only for DeepSeek models (judged from the current request's `provider` / `model`; Kimi, GPT and other models get an empty section). When disabled the section is not registered and behaviour matches the version before this feature.
+- `progressUpdates` (boolean, default `true`): toggled by the 「过程进度汇报」 (Progress updates) switch in 「设置 → 通用设置 → 回答偏好」 (Settings → General → Response preferences). The plugin always registers the `local:progress-updates` prompt section. When enabled and the current request uses a DeepSeek model, it asks the model to report progress to the user in one short Chinese sentence at batch transitions in multi-step tool tasks (in the assistant's visible text, not its reasoning); when disabled, for non-DeepSeek models, or when the user explicitly requests silence or JSON-only output, the section text is empty. Content is injected only for DeepSeek models (judged from the current request's `provider` / `model`; Kimi, GPT and other models receive no prompt content).
 
 ## Compatibility
 
-The current source supports DSH `^0.3.0-rc.1`; re-check when upgrading to 0.4. The client uses the model menu slots `conversation.input.model.options` and `conversation.input.model.pane` and the settings slot `settings.general.group`, reading and writing plugin entries through `configForms` instead of occupying the composer. On save it passes the config revision read by the current panel to the host: if the setting was changed by another window or menu, the stale panel's save is rejected and the user is asked to choose again, so old preferences cannot overwrite newer values. The host reads the current style through `systemPrompt.section`. `tests/host-check.mjs` uses the installed prompt service in isolation to check session overrides, live updates, untouched variable placeholders and restore on dispose; `tests/client-check.mjs` uses an isolated browser-side load to check save protection in settings and the model menu. These tests do not change user settings and do not call a model.
+When the user explicitly asks for JSON-only output or silent execution without progress text, the DeepSeek progress section is omitted for that turn and restored on the next normal turn. If another window changes or deletes a custom style while it is being edited, the stale draft is preserved and can be saved as a new style. The client uses the model menu slots `conversation.input.model.options` and `conversation.input.model.pane` and the settings slot `settings.general.group`, reading and writing plugin entries through `configForms` instead of occupying the composer. On save it passes the config revision read by the current panel to the host: if the setting was changed by another window or menu, the stale panel's save is rejected and the user is asked to choose again, so old preferences cannot overwrite newer values. The host reads the current style through `systemPrompt.section`. `tests/host-check.mjs` uses the installed prompt service in isolation to check session overrides, live updates, untouched variable placeholders and restore on dispose; `tests/client-check.mjs` uses an isolated browser-side load to check save protection in settings and the model menu. These tests do not change user settings and do not call a model.
 
 ## Examples and evaluation
 
@@ -65,7 +65,7 @@ The repository includes offline examples and evaluation material (**not part of 
 Usage:
 
 ```bash
-npm test        # boot + scoring comparison + safety regressions + case lint + token budget + reference pack check
+npm test        # boot + progress/client regressions + scoring comparison + safety/evaluation/regression checks + case lint + token budget + reference pack check
 npm run eval    # write model outputs to cases/outputs/<id>.md, then summarize
 npm run ab -- --a outputs/a --b outputs/b --questions questions.json --out out --seed 7
 npm run aggregate -- --map out/pairwise-map.json --scores judge1.json judge2.json
@@ -88,10 +88,14 @@ Valid quality evidence also requires fixed model versions, sampling parameters, 
 
 ## Implementation
 
-`index.js` registers the `local:structured-output` prompt section, preferring the host's `STRUCTURED_OUTPUT` order and falling back to `9900`. The current session's choice takes precedence over the global default. Explicit requests at the start of the native user message such as “return only JSON”, “compare in a table” or “explain in detail” add an on-demand prompt. Prompts are isolated per Agent and per turn and do not store message text.
+`index.js` registers the `local:structured-output` prompt section, preferring the host's `STRUCTURED_OUTPUT` order and falling back to `9900`. The current session's choice takes precedence over the global default. Explicit requests such as “return only JSON” at the start or as a standalone trailing instruction, leading requests such as “compare in a table” or “explain in detail”, and quiet/no-progress instructions in prose outside code fences add an on-demand prompt. Prompts are isolated per Agent and per turn and do not store message text.
 
 On-demand prompts are assembled through the host as usual and remain soft guidance. When matched they use a few extra input tokens, and prompt changes can reduce prefix-cache reuse. `tests/boot-check.mjs` covers triggering, normal fallback, parallel Agents, turn cleanup and disposal. Existing examples remain for offline evaluation.
 
 Install or toggle via the DSH plugin manager; do not edit the profile list by hand.
+
+## License
+
+Starting with 2.1.3, this package is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). In addition to the MIT-style terms, it excludes Anthropic, PBC, its affiliates and Claude products/services from using the Work; commercial use by non-excluded parties is allowed. It is source-available and not an OSI-approved open-source license. Versions already released under MIT remain MIT.
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

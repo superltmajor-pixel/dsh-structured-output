@@ -10,7 +10,7 @@
 
 | 风格 | 用途 |
 |---|---|
-| 智能适配（默认） | 根据问题复杂度组织答案，沿用 1.2.9 的表达规则 |
+| 智能适配（默认） | 根据问题复杂度组织答案，沿用既有的表达规则 |
 | 简洁直接 | 先给结果，保留必要依据与限制 |
 | 深度解析 | 解释原理、例子与适用边界 |
 | 专业报告 | 按统一维度对比证据与建议 |
@@ -26,17 +26,17 @@
 
 ## 安装
 
-如果升级到 DSH 0.3.0-rc.5 后「回答风格」消失，请更新到 2.0.4 或更高版本并重新启用。已有设置无需迁移。
+支持 DSH `^0.4.0-rc.1`，包含 **0.4.0-rc.2**。仍在用 DSH 0.3.0-rc.5 的用户可安装 `dsh-structured-output@2.1.2`。已有设置无需迁移。
 
-可在 DeepSeek Harness 的插件市场搜索 `dsh-structured-output`，或在插件管理器中安装该包；也可选择本地目录安装本仓库。若已启用旧版 `@local/dsh-structured-output`，请先停用再切换，避免两个版本同时生效。安装后可在插件管理中停用、重新启用或卸载「回答风格」。
+可在 DeepSeek Harness 的插件市场搜索 `dsh-structured-output`，或在插件管理器中安装该包；也可选择本地目录安装本仓库。安装后可在插件管理中停用、重新启用或卸载「回答风格」。
 
 ## 可选配置
 
-- `progressUpdates`（布尔，默认 `true`）：在「设置 → 通用设置 → 回答偏好」的「过程进度汇报」开关中切换。开启时额外注册 `local:progress-updates` 提示词段落，要求模型在多步工具任务的批次切换处用一句简短中文向用户汇报进展（写进助手正文而非思考链）。仅对 DeepSeek 模型注入（按当前请求 `provider` / `model` 判断，Kimi、GPT 等其它模型返回空）；关闭时不注册该段落，行为与未启用该功能的版本一致。
+- `progressUpdates`（布尔，默认 `true`）：在「设置 → 通用设置 → 回答偏好」的「过程进度汇报」开关中切换。插件始终注册 `local:progress-updates` 提示词段落：开启且当前请求为 DeepSeek 模型时，段落要求模型在多步工具任务的批次切换处用一句简短中文向用户汇报进展（写进助手正文而非思考链）；关闭、非 DeepSeek 模型，或用户明确要求静默/只返回 JSON 时，段落文本为空。仅对 DeepSeek 模型注入内容（按当前请求 `provider` / `model` 判断，Kimi、GPT 等其它模型不注入）。
 
 ## 兼容
 
-当前源码的 DSH 兼容范围为 `^0.3.0-rc.1`，升级到 0.4 时需重新验证。客户端使用模型菜单的 `conversation.input.model.options`、`conversation.input.model.pane` 和设置页的 `settings.general.group`，通过 `configForms` 读写插件条目，不再占用输入框。保存时把当前面板读到的配置修订号传给宿主；如果设置已被另一个窗口或菜单更新，旧面板的保存会被拒绝并提示重新选择，避免整份偏好覆盖新值。宿主通过 `systemPrompt.section` 读取当前风格。`tests/host-check.mjs` 使用安装版提示词服务隔离检查会话覆盖、动态更新、变量原样传递和卸载恢复；`tests/client-check.mjs` 用隔离的浏览器端加载检查设置页和模型菜单的保存保护。这些测试不修改用户设置，也不调用模型。
+用户明确要求「只返回 JSON」或静默执行、不要过程文字时，本轮不再注入 DeepSeek 进度汇报要求；下一轮恢复正常规则。编辑自定义风格期间若另一窗口修改或删除了该风格，旧草稿不会被覆盖，可改用「用草稿新建」另存。客户端使用模型菜单的 `conversation.input.model.options`、`conversation.input.model.pane` 和设置页的 `settings.general.group`，通过 `configForms` 读写插件条目，不再占用输入框。保存时把当前面板读到的配置修订号传给宿主；如果设置已被另一个窗口或菜单更新，旧面板的保存会被拒绝并提示重新选择，避免整份偏好覆盖新值。宿主通过 `systemPrompt.section` 读取当前风格。`tests/host-check.mjs` 使用安装版提示词服务隔离检查会话覆盖、动态更新、变量原样传递和卸载恢复；`tests/client-check.mjs` 用隔离的浏览器端加载检查设置页和模型菜单的保存保护。这些测试不修改用户设置，也不调用模型。
 
 ## 样例与评测
 
@@ -65,7 +65,7 @@
 用法：
 
 ```bash
-npm test        # boot + 评分对拍 + 安全回归 + 用例 lint + token 预算 + 参考包校验
+npm test        # boot + 进度/客户端回归 + 评分对拍 + 安全/评估/指标回归 + 用例 lint + token 预算 + 参考包校验
 npm run eval    # 把模型输出写入 cases/outputs/<id>.md 后汇总
 npm run ab -- --a outputs/a --b outputs/b --questions questions.json --out out --seed 7
 npm run aggregate -- --map out/pairwise-map.json --scores judge1.json judge2.json
@@ -88,10 +88,14 @@ npm run ab:gate -- --map out/pairwise-map.json --scores judge1.json judge2.json 
 
 ## 实现
 
-`index.js` 注册 `local:structured-output` 提示词段，优先使用宿主的 `STRUCTURED_OUTPUT` 顺序，缺失时回退到 `9900`。当前会话的选择优先于全局默认。对原生用户消息开头的「只返回 JSON」「用表格对比」「详细解释」等明确要求按需追加提示。提示按 Agent 和回合隔离，不存消息正文。
+`index.js` 注册 `local:structured-output` 提示词段，优先使用宿主的 `STRUCTURED_OUTPUT` 顺序，缺失时回退到 `9900`。当前会话的选择优先于全局默认。对原生用户消息开头或句尾独立的「只返回 JSON」、开头的「用表格对比」「详细解释」，以及正文中（代码块外）的静默/不要进度汇报等明确要求，按需追加提示。提示按 Agent 和回合隔离，不存消息正文。
 
 按需提示通过宿主正常装配，仍是软约束。命中时会额外占用少量输入 Token，提示词变动也可能影响前缀缓存复用。`tests/boot-check.mjs` 覆盖触发、常规回退、并行 Agent、回合清理和卸载。现有样例仍用于离线评测。
 
 通过 DSH 插件管理器安装或启停，勿手工编辑 profile 清单。
+
+## 许可证
+
+从 2.1.3 起采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)。在 MIT 式授权基础上，明确排除 Anthropic, PBC、其关联方及 Claude 产品/服务使用本作品；非排除主体的正常使用与商业使用不受限制。该协议属于 source-available，不是 OSI 认证的开源协议。此前已按 MIT 发布的版本仍为 MIT。
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

@@ -12,7 +12,14 @@ const { Context } = await import(base + 'cordis/lib/index.js');
 const { SystemPrompt, renderPrompt } = await import(base + 'dsh-system-prompt/lib/index.js');
 const { createScope } = await import(base + 'dsh-scope/lib/index.js');
 const ctx = new Context();
-new SystemPrompt(ctx, { personaPrefix: { get: () => '' }, personaSuffix: { get: () => '' } });
+ctx.provide('sessionProjections', { register: async () => ({ dispose: () => {} }) });
+new SystemPrompt(ctx, {
+  toolOrder: { get: () => undefined },
+  includeRuntimeContext: { get: () => true },
+  includeHarnessIdentity: { get: () => true },
+  personaPrefix: { get: () => '' },
+  personaSuffix: { get: () => '' },
+});
 try {
   const service = ctx.reflect.get('systemPrompt');
   assert.ok(service, 'real DSH prompt service must be ready');

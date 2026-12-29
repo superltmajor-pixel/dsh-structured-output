@@ -12,7 +12,7 @@ export const name = 'structured-output'
 export const inject = ['systemPrompt']
 
 /** Execution-progress narration. On by default; only injected for DeepSeek models. */
-export const PROGRESS_CONTRACT = `执行过程进度汇报（只约束面向用户的助手正文，不改变工具参数、代码或交付文件）：
+export const PROGRESS_CONTRACT = `执行过程进度汇报（只约束面向用户的助手正文，不改变工具参数、代码或交付文件；用户要求静默、只给结果或仅输出机器可读内容时跳过汇报）：
 1. 多步工具任务中，开新阶段或新一批工具调用前，在发起这批工具调用的同一条回复正文里，先用一句话（约 20–50 字）说明你刚发现什么、接下来要查或要改什么，再发起工具调用；不要只写在思考（reasoning）里。
 2. 阶段切换时（如诊断完成准备修改、修改完成准备验证、验证发现问题准备回修），用一句话向用户同步该阶段的真实结论，再进入下一步。
 3. 简洁务实：只说结论、发现和下一步动作，不写寒暄套话，不复读工具原始输出，不把未验证的猜测说成事实。
@@ -39,24 +39,55 @@ const HINTS = {
   detail: '本轮若用户明确要求详细解释，展开关键依据、步骤与必要边界，篇幅服从用户要求。',
 }
 
-// Match standalone instructions or instructions at the beginning of a message.
-// Inline mentions, code fences, quotations and ambiguous requests go to the model.
+// Match leading instructions and standalone trailing JSON requests.
 const INSTRUCTIONS = {
-  json: /^(?:只(?:返回|输出|回复|给出)(?:\s*有效的)?\s*JSON|(?:return|output|respond with)\s+(?:only\s+(?:valid\s+)?JSON|(?:valid\s+)?JSON\s+only))(?=$|[\s，。；：,.!！;:])/iu,
+  json: /^(?:[只仅](?:返回|输出|回复|给出?|要)\s*(?:有效的|合法的|纯)?\s*JSON|(?:return|output|respond with)\s+(?:only\s+(?:valid\s+)?JSON|(?:valid\s+)?JSON\s+only)|only\s+(?:return|output|respond with)\s+(?:valid\s+)?JSON|JSON\s+only)(?=$|[\s，。；：,.!！;:])/iu,
   table: /^(?:用(?:\s*Markdown\s*)?表格(?:对比|比较|展示|列出|呈现|总结|回答|输出)|(?:compare|summarize|present)\s+(?:them\s+|the results\s+)?in a (?:Markdown )?table)(?=$|[\s，。；：,.!！;:]|[\p{Script=Han}])/iu,
   detail: /^(?:详细(?:讲解|解释|说明|讲|展开)|(?:explain|describe)\s+in detail)(?=$|[\s，。；：,.!！;:]|[\p{Script=Han}])/iu,
 }
 
+// Explicit requests can follow the task description. Ignore examples inside fences.
+const QUIET = [
+  /^(?:全程|保持)?静默(?:执行|处理|运行|操作)?$/u,
+  /^(?:只|仅)(?:返回|输出|回复|给出?|要)(?:最终|最后的?)?(?:结果|结论|答案|答复)$/u,
+  /^(?:不要|别|无需|不用|不必|不需要|禁止)(?:输出|提供|发送|显示|汇报|报告|同步|说明|解释)?(?:任何)?(?:过程(?:文字|说明|信息|汇报)?|中间(?:输出|步骤|消息|结果)|进度(?:汇报|更新|说明|提示)?|进展(?:汇报|更新)?)$/u,
+  /^(?:(?:work|run|proceed) silently|no progress updates?|(?:do not|don't) (?:report progress|(?:send|give|provide) progress updates?)|(?:return|output|give) only (?:the )?final (?:answer|result))\.?$/iu,
+]
+function proseClauses(text) {
+  const clauses = []
+  let fence
+  for (const line of text.split(/\r?\n/u)) {
+    const marker = line.trimStart().match(/^(`{3,}|~{3,})/u)?.[0]
+    if (fence) {
+      if (marker?.startsWith(fence) && line.trim() === marker) fence = undefined
+      continue
+    }
+    if (marker) { fence = marker; continue }
+    if (/^\s*>/u.test(line)) continue
+    for (const part of line.split(/[，,。；;！!]|\.(?=\s|$)/u)) {
+      const clause = part.trim().replace(/^(?:请\s*|please\s+)/iu, '')
+      if (clause) clauses.push(clause)
+    }
+  }
+  return clauses
+}
+
 function classify(message) {
   if (message?.role !== 'user' || message.source?.kind !== 'user') return undefined
-  const text = message.content?.find?.((block) => block.type === 'text')?.text
-  if (typeof text !== 'string') return undefined
+  if (!Array.isArray(message.content)) return undefined
+  const text = message.content.filter(block => block?.type === 'text' && typeof block.text === 'string').map(block => block.text).join('\n')
+  if (!text) return undefined
   const lead = text.trimStart().replace(/^(?:请\s*|please\s+)/iu, '')
   const json = lead.match(INSTRUCTIONS.json)
-  if (json && !/^\s*[,，]?\s*(?:if\b|unless\b|then\b|and\b|or\b|如果|除非|然后|再|或者)/iu.test(lead.slice(json[0].length))) return 'json'
-  if (INSTRUCTIONS.table.test(lead)) return 'table'
-  if (INSTRUCTIONS.detail.test(lead)) return 'detail'
-  return undefined
+  if (json && !/^\s*[,，]?\s*(?:if\b|unless\b|then\b|and\b|or\b|如果|除非|然后|再|或者)/iu.test(lead.slice(json[0].length))) return { kind: 'json', quiet: true }
+  const kind = INSTRUCTIONS.table.test(lead) ? 'table' : INSTRUCTIONS.detail.test(lead) ? 'detail' : undefined
+  const clauses = proseClauses(text)
+  const tail = clauses.at(-1)
+  if (tail && tail.match(INSTRUCTIONS.json)?.[0] === tail) return { kind: 'json', quiet: true }
+  if (/^(?:取消静默|不要静默(?:执行)?|(?:恢复|继续|正常)?(?:汇报进度|同步进展)|(?:resume|give) progress updates)$/iu.test(tail ?? '')) return { kind, quiet: false, resume: true }
+  const quiet = clauses.some(clause => QUIET.some(rule => rule.test(clause)))
+  const cancelJson = clauses.some(clause => /^(?:(?:不用|不要|无需|不再需要|取消)\s*(?:只|仅)?(?:返回|输出|回复)?\s*JSON(?:\s*格式)?(?:\s*了)?|no more JSON)$/iu.test(clause))
+  return kind || quiet || cancelJson ? { kind, quiet, cancelJson } : undefined
 }
 
 const modes = new Map([
@@ -96,11 +127,19 @@ export function apply(ctx, config) {
       ? config.progressUpdates.get?.() : config?.progressUpdates
     return configured !== false
   }
+  // DSH claims inbox messages before assembling the prompt. Both sections must
+  // use the same live Agent and turn, including during later tool steps.
+  const active = new Map()
+  const current = ({ scope, agent, signal }) => {
+    if (!agent || scope !== agent || !signal || signal.aborted) return undefined
+    const entry = active.get(agent.id)
+    return entry?.agent === agent ? entry : undefined
+  }
   const progressSection = {
     name: 'local:progress-updates',
     order: order + 2,
     interpolate: false,
-    text: context => (progressEnabled() && isDeepSeekModel(context) ? PROGRESS_CONTRACT : ''),
+    text: context => (progressEnabled() && isDeepSeekModel(context) && !current(context)?.quiet ? PROGRESS_CONTRACT : ''),
   }
   if (typeof ctx.on !== 'function') {
     const disposeProgress = ctx.systemPrompt.section(progressSection)
@@ -109,22 +148,28 @@ export function apply(ctx, config) {
   }
   const disposeProgress = ctx.systemPrompt.section(progressSection)
 
-  // DSH claims inbox messages before assembling the prompt. pre-step runs after
-  // assembly. DSH uses the same Agent object as the assembly's scope key.
-  const active = new Map()
   const disposeSection = ctx.systemPrompt.section({
     name: 'local:structured-output',
     order,
     interpolate: false,
-    text: ({ scope, agent, session, signal }) => {
-      const entry = scope && scope === agent && signal && !signal.aborted ? active.get(agent.id) : undefined
+    text: context => {
+      const { agent, session } = context
+      const entry = current(context)
       const contract = contractFor(session?.id ?? agent?.session?.id ?? agent?.id)
-      return entry?.agent === agent && entry?.kind ? `${contract}\n${HINTS[entry.kind]}` : contract
+      return entry?.kind ? `${contract}\n${HINTS[entry.kind]}` : contract
     },
   })
   const offClaimed = ctx.on('agent/inbox/claimed', ({ agent, message, turn }) => {
-    const kind = classify(message)
-    if (kind) active.set(agent.id, { agent, turn, kind })
+    const previous = active.get(agent.id)
+    const sameTurn = previous?.agent === agent && previous.turn === turn
+    if (sameTurn && (message?.role !== 'user' || message.source?.kind !== 'user')) return
+    const instruction = classify(message)
+    // A follow-up such as “also include the date” doesn't revoke a quiet request.
+    if (sameTurn && previous.quiet && !instruction?.resume && !(previous.kind === 'json' && instruction?.cancelJson)) {
+      if (!instruction?.kind) return
+      if (previous.kind !== 'json') instruction.quiet = true
+    }
+    if (instruction) active.set(agent.id, { agent, turn, ...instruction })
     else if (active.get(agent.id)?.agent === agent) active.delete(agent.id)
   })
   const offTurn = ctx.on('session/event', (session, event) => {

@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import * as mod from '../index.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-assert.equal(manifest.engines.dsh, '^0.3.0-rc.1');
+assert.equal(manifest.engines.dsh, '^0.4.0-rc.1');
+assert.equal(manifest.license, 'SEE LICENSE IN LICENSE');
+assert.match(readFileSync(new URL('../LICENSE', import.meta.url), 'utf8'), /MIT \+ NO CLAUDE License \(MITNC-1\.0\)/);
 assert.equal(mod.name, 'structured-output');
 assert.deepEqual(mod.inject, ['systemPrompt']);
 
@@ -72,6 +74,8 @@ for (const text of ['不要用表格对比', '「只返回 JSON」是什么意�
 claim(a, 2, 'return valid JSON only.');
 assert.match(prompt(a), /可解析的 JSON/);
 claim(a, 2, '只输出 JSON', 'system-prompt');
+assert.match(prompt(a), /可解析的 JSON/, 'system messages do not cancel the user request');
+claim(a, 2, '不用 JSON 了');
 assert.equal(prompt(a), mod.CONTRACT);
 listeners.get('agent/status')({ agent: b, status: 'idle' });
 assert.equal(prompt(b), mod.CONTRACT);

@@ -27,7 +27,7 @@ const React = {
     if (!(index in hooks.refs)) hooks.refs[index] = { current: initial };
     return hooks.refs[index];
   },
-  useEffect() {},
+  useEffect(run) { hooks.effects.push(run); },
   useCallback(fn) { return fn; },
   useSyncExternalStore(_subscribe, snapshot) { return snapshot(); },
   useId() { return ':rs-test:'; },
@@ -59,8 +59,10 @@ function setup(state, mutate) {
   });
   function render(name, props = {}, keepState = false) {
     if (!keepState) { hooks.states = []; hooks.refs = []; }
-    hooks.cursor = 0; hooks.refCursor = 0;
-    return components.get(name)(props);
+    hooks.cursor = 0; hooks.refCursor = 0; hooks.effects = [];
+    const view = components.get(name)(props);
+    for (const run of hooks.effects) run();
+    return view;
   }
   return { form, render };
 }
@@ -155,4 +157,87 @@ await progressSwitch().props.onClick();
 assert.equal(progressWrites.length, 2);
 assert.equal(progressWrites[1].expectedRevision, 21);
 
-console.log('client-check ok · revision fencing across settings and session style saves');
+// While a draft is open, useSyncExternalStore may deliver a newer revision.
+const work = { id: 'custom-1', name: 'Work', text: 'Original' };
+const other = { id: 'custom-2', name: 'Other', text: 'Other text' };
+function editingWindow() {
+  const state = {}, writes = [];
+  function refresh(revision, custom, sessions = {}) {
+    const preferences = JSON.stringify({ default: 'auto', custom, sessions });
+    state.snapshot = { status: 'ready', value: { preferences }, writable: true, revision };
+  }
+  refresh(7, [work, other]);
+  const { render } = setup(state, async (ops, revision) => {
+    writes.push({ revision, ...JSON.parse(ops[0].value) });
+    return revision === state.snapshot.revision;
+  });
+  function view(keep = true) {
+    const tree = render('settings.general.group', { t: key => key }, keep);
+    return (key, value) => findAll(tree, n => value === undefined ? key in n.props : n.props[key] === value)[0]?.props;
+  }
+  view(false);
+  return { refresh, writes, view };
+}
+const submit = view => view()('data-rs-editor').onSubmit({ preventDefault() {} });
+for (const updated of [[{ ...work, text: 'From B' }, other], [{ ...work, name: 'Renamed' }, other], [other]]) {
+  const { refresh, writes, view } = editingWindow();
+  view()('aria-label', 'edit Work').onClick();
+  view()('data-rs-text').onChange({ target: { value: 'A draft' } });
+  refresh(8, updated);
+  assert.ok(view()('role', 'alert').children.includes('editConflict'));
+  await submit(view); // An implicit form submission must not overwrite or recreate the style.
+  assert.equal(writes.length, 0);
+  assert.equal(view()('data-rs-text').value, 'A draft');
+  view()('data-rs-use-draft').onClick();
+  assert.equal(view()('data-rs-editor')['data-rs-editor'], 'new');
+  const expectedName = updated.some(item => item.name === 'Work') ? 'Work (2)' : 'Work';
+  assert.equal(view()('data-rs-name').value, expectedName);
+  assert.equal(view()('data-rs-text').value, 'A draft');
+  assert.equal(writes.length, 0);
+  await submit(view);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].custom.at(-1).name, expectedName);
+  assert.deepEqual(writes[0].custom.slice(0, -1), updated);
+  assert.notEqual(writes[0].custom.at(-1).id, work.id);
+  assert.equal(writes[0].custom.at(-1).text, 'A draft');
+}
+{
+  const { refresh, writes, view } = editingWindow();
+  const prefix = 'a'.repeat(23);
+  const name = prefix + '📎abc';
+  view()('aria-label', 'edit Work').onClick();
+  view()('data-rs-name').onChange({ target: { value: name } });
+  refresh(9, [{ ...work, name }, { ...other, name: prefix + ' (2)' }]);
+  view()('data-rs-use-draft').onClick();
+  assert.equal(view()('data-rs-name').value, prefix + ' (3)');
+  await submit(view);
+  assert.equal(writes[0].custom.at(-1).name, prefix + ' (3)');
+}
+for (const updated of [[other], [{ ...work, text: 'From B' }, other]]) {
+  const { refresh, writes, view } = editingWindow();
+  view()('aria-label', 'remove Work').onClick();
+  assert.ok(view()('data-rs-confirm'));
+  refresh(8, updated);
+  assert.equal(view()('data-rs-confirm'), undefined);
+  const unlocked = view();
+  assert.ok(unlocked('role', 'alert').children.includes('removeConflict'));
+  assert.equal(unlocked('data-rs-add').disabled, false);
+  assert.equal(unlocked('aria-label', 'edit Other').disabled, false);
+  assert.equal(unlocked('aria-label', 'remove Other').disabled, false);
+  assert.equal(writes.length, 0);
+  unlocked('aria-label', 'remove Other').onClick();
+  await view()('data-rs-confirm-delete').onClick();
+  assert.deepEqual(writes[0].custom, updated.filter(item => item.id !== other.id));
+}
+{
+  const { refresh, writes, view } = editingWindow();
+  view()('aria-label', 'edit Work').onClick();
+  view()('data-rs-text').onChange({ target: { value: 'My edit' } });
+  const editedOther = { ...other, text: 'New' };
+  refresh(8, [work, editedOther], { session: 'brief' });
+  await submit(view);
+  assert.deepEqual(writes, [{ revision: 8, default: 'auto', sessions: { session: 'brief' }, custom: [{ ...work, text: 'My edit' }, editedOther] }]);
+  assert.equal(view()('data-rs-editor'), undefined);
+}
+
+console.log('client-check ok · revision fencing, draft preservation and confirmation conflicts');

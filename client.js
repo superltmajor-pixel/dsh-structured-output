@@ -17,6 +17,7 @@ window.__ModuleLoader__.load({
         empty:'还没有自定义风格。', newTitle:'新建回答风格', editTitle:'编辑回答风格',
         manageHint:'设置 → 通用设置 → 回答偏好',
         loading:'正在读取…', failed:'无法读取回答风格设置，请稍后重试。', denied:'当前没有修改回答风格的权限。',
+        editConflict:'原风格已被修改或删除。草稿仍在这里，你可以用它新建风格，或取消后重新编辑。', useDraft:'用草稿新建', removeConflict:'风格已被修改或删除，已取消本次删除。',
         error:'未能保存，请重试。', conflict:'设置已变更，请重新选择后重试。', invalid:'请填写风格名称和表达偏好，名称不能与已有风格重复。', custom:'自定义',
       },
       en: {
@@ -29,6 +30,7 @@ window.__ModuleLoader__.load({
         empty:'No custom styles yet.', newTitle:'New response style', editTitle:'Edit response style',
         manageHint:'Settings → General → Response preferences',
         loading:'Loading…', failed:'Could not load response style settings. Try again later.', denied:'You do not have permission to change response styles.',
+        editConflict:'The original style changed or was deleted. Your draft is still here. Start a new style with it or cancel and reopen the editor.', useDraft:'Use draft for new style', removeConflict:'The style changed or was deleted. This deletion was canceled.',
         error:'Could not save. Try again.', conflict:'Settings changed. Choose again to retry.', invalid:'Enter a style name and writing preferences. The name must be unique.', custom:'Custom',
       },
     }
@@ -244,40 +246,56 @@ window.__ModuleLoader__.load({
     function StyleSettings({ t, form }) {
       const { phase, prefs, writable, busy, error, setError, save, saveProgress, progressUpdates } = usePreferences(form)
       const [draft, setDraft] = useState(null)
-      const [confirmId, setConfirmId] = useState('')
+      const [pendingRemoval, setPendingRemoval] = useState(null)
       const firstField = useRef(null)
       const uid = React.useId().replace(/:/g, '')
       const nameId = 'rs-name-' + uid, textId = 'rs-text-' + uid
+      // A refreshed form revision can coexist with a draft based on older content.
+      const unchanged = item => prefs.custom.some(x => x.id === item.id && x.name === item.name && x.text === item.text)
+      const removalConflict = phase === 'ready' && pendingRemoval && !unchanged(pendingRemoval)
       useEffect(() => { if (draft) firstField.current?.focus() }, [draft?.id])
       useEffect(() => {
-        if (phase === 'ready' && draft?.id && !prefs.custom.some(x => x.id === draft.id)) setDraft(null)
-      }, [phase, prefs, draft?.id])
+        if (removalConflict && !busy) { setPendingRemoval(null); setError('removeConflict') }
+      }, [removalConflict, busy])
       if (phase === 'loading') return h('div', { className: 'rs-settings rs-state', role: 'status', 'data-rs-settings': '' }, t('loading'))
       if (phase !== 'ready') return h('div', { className: 'rs-settings', 'data-rs-settings': '' }, h('p', { className: 'rs-error', role: 'alert' }, t('failed')))
       const locked = busy || !writable
-      const listBusy = locked || Boolean(draft) || Boolean(confirmId)
+      const editConflict = draft?.original && !unchanged(draft.original)
+      const confirmItem = removalConflict ? null : pendingRemoval
+      const listBusy = locked || Boolean(draft) || Boolean(confirmItem)
       const selectValue = resolveLabel(prefs, t, prefs.default) ? prefs.default : 'auto'
-      const confirmItem = confirmId ? prefs.custom.find(x => x.id === confirmId) : null
       async function changeDefault(event) {
         const id = event.target.value
         if (id === prefs.default) return
         await save({ ...prefs, default: id })
       }
-      function startCreate() { setDraft({ id: '', name: '', text: '' }); setConfirmId(''); setError('') }
-      function startEdit(item) { setDraft({ id: item.id, name: item.name, text: item.text }); setConfirmId(''); setError('') }
-      function startRemove(id) { setDraft(null); setConfirmId(id); setError('') }
+      function startCreate() {
+        const base = draft?.name.trim() ?? ''
+        let name = base
+        if (base) {
+          const taken = new Set([...modes.map(id => t(id)), ...prefs.custom.map(x => x.name.trim())])
+          for (let n = 2; taken.has(name); n++) {
+            const suffix = ` (${n})`
+            // Respect maxLength without cutting a surrogate pair in half.
+            name = base.slice(0, 28 - suffix.length).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + suffix
+          }
+        }
+        setDraft({ id: '', name, text: draft?.text ?? '' })
+        setError('')
+      }
+      function startEdit(item) { setDraft({ id: item.id, name: item.name, text: item.text, original: item }); setError('') }
+      function startRemove(item) { setPendingRemoval(item); setError('') }
       async function submit(event) {
         event.preventDefault()
-        if (locked || !draft) return
+        if (locked || !draft || editConflict) return
         const name = draft.name.trim(), text = draft.text.trim()
         if (!name || !text || modes.some(id => t(id) === name) || prefs.custom.some(x => x.id !== draft.id && x.name.trim() === name)) { setError('invalid'); return }
-        if (draft.id && !prefs.custom.some(x => x.id === draft.id)) { setDraft(null); setError('conflict'); return }
         const item = { id: draft.id || makeId(), name, text }
         const next = draft.id
           ? { ...prefs, custom: prefs.custom.map(x => x.id === item.id ? item : x) }
           : { ...prefs, custom: [...prefs.custom, item] }
         const ok = await save(next)
-        if (ok) { setDraft(null); setConfirmId(''); setError('') }
+        if (ok) { setDraft(null); setError('') }
       }
       async function removeConfirmed() {
         if (locked || !confirmItem) return
@@ -289,7 +307,7 @@ window.__ModuleLoader__.load({
           sessions: Object.fromEntries(Object.entries(prefs.sessions).filter(([, v]) => v !== id)),
         }
         const ok = await save(next)
-        if (ok) { setConfirmId(''); setError('') }
+        if (ok) { setPendingRemoval(null); setError('') }
       }
       const children = [
         h('div', { key: 'default-row', className: 'rs-setting-row' },
@@ -323,14 +341,14 @@ window.__ModuleLoader__.load({
               h('div', { className: 'rs-custom-preview', title: item.text }, item.text)),
             h('div', { className: 'rs-actions' },
               h('button', { type: 'button', className: 'rs-link', disabled: listBusy, onClick: () => startEdit(item), 'aria-label': t('edit') + ' ' + item.name }, t('edit')),
-              h('button', { type: 'button', className: 'rs-link rs-danger', disabled: listBusy, onClick: () => startRemove(item.id), 'aria-label': t('remove') + ' ' + item.name }, t('remove')))))))
+              h('button', { type: 'button', className: 'rs-link rs-danger', disabled: listBusy, onClick: () => startRemove(item), 'aria-label': t('remove') + ' ' + item.name }, t('remove')))))))
       }
       if (confirmItem) {
         children.push(h('div', { key: 'confirm', className: 'rs-confirm', role: 'group', 'aria-label': t('confirmTitle').replace('{name}', confirmItem.name), 'data-rs-confirm': confirmItem.id },
           h('p', { className: 'rs-confirm-title' }, t('confirmTitle').replace('{name}', confirmItem.name)),
           h('p', null, t('deletion')),
           h('div', { className: 'rs-confirm-actions' },
-            h('button', { type: 'button', className: 'rs-btn', disabled: busy, onClick: () => { setConfirmId(''); setError('') } }, t('cancel')),
+            h('button', { type: 'button', className: 'rs-btn', disabled: busy, onClick: () => { setPendingRemoval(null); setError('') } }, t('cancel')),
             h('button', { type: 'button', className: 'rs-primary', disabled: locked, onClick: removeConfirmed, 'data-rs-confirm-delete': '' }, t('confirmRemove')))))
       }
       if (draft) {
@@ -343,9 +361,12 @@ window.__ModuleLoader__.load({
             h('span', { className: 'rs-label' }, t('text')),
             h('textarea', { id: textId, className: 'rs-textarea', rows: 4, value: draft.text, maxLength: 600, disabled: busy, placeholder: t('example'), 'data-rs-text': '', onChange: e => { setDraft({ ...draft, text: e.target.value }); setError('') } })),
           h('p', { className: 'rs-hint' }, t('hint')),
+          editConflict && !busy ? h('p', { className: 'rs-error', role: 'alert' }, t('editConflict')) : null,
           h('div', { className: 'rs-editor-actions' },
             h('button', { type: 'button', className: 'rs-btn', disabled: busy, onClick: () => { setDraft(null); setError('') } }, t('cancel')),
-            h('button', { type: 'submit', className: 'rs-primary', disabled: locked, 'data-rs-submit': '' }, draft.id ? t('save') : t('create')))))
+            editConflict
+              ? h('button', { type: 'button', className: 'rs-primary', disabled: locked, onClick: startCreate, 'data-rs-use-draft': '' }, t('useDraft'))
+              : h('button', { type: 'submit', className: 'rs-primary', disabled: locked, 'data-rs-submit': '' }, draft.id ? t('save') : t('create')))))
       }
       if (error) children.push(h('p', { key: 'error', className: 'rs-error', role: 'alert' }, t(error)))
       if (!writable) children.push(h('p', { key: 'denied', className: 'rs-note' }, t('denied')))
